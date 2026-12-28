@@ -1,0 +1,8 @@
+coherent-clinical-data-csv/
+*.csv
+*.zip
+.clinical/
+__pycache__/
+*.sqlite3
+*.sqlite3-*
+*.key

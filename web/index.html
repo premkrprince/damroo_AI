@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinical Cohort Explorer</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap header-content">
+      <a class="brand" href="#query"><span class="brand-mark" aria-hidden="true">+</span> Clinical Cohort Explorer</a>
+      <nav aria-label="Sections">
+        <a href="#query">Research query</a>
+        <a href="#quality">Data quality</a>
+        <a href="#checks">Validation demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="query" class="query-section" aria-labelledby="query-heading">
+      <div class="intro">
+        <p class="source">Dumroo Hackathon &middot; Mini Clinical Data Platform</p>
+        <h1 id="query-heading">Research query</h1>
+        <p>Count unique patients across four synthetic clinical datasets.</p>
+      </div>
+      <div class="query-grid">
+        <form id="filters" class="panel filter-panel">
+          <h2>Query filters</h2>
+          <div class="field">
+            <label for="mode">Query type</label>
+            <select id="mode">
+              <option value="cohort">Lab result after first treatment</option>
+              <option value="general">Diagnosis, medication or lab count</option>
+            </select>
+          </div>
+          <div class="fields">
+            <div class="field">
+              <label for="diagnosis">Diagnosis code</label>
+              <input id="diagnosis" list="diagnoses" placeholder="SNOMED code" value="44054006" inputmode="numeric">
+              <datalist id="diagnoses"><option value="44054006">Type 2 diabetes</option><option value="46635009">Type 1 diabetes</option></datalist>
+            </div>
+            <div class="field">
+              <label for="drug">Generic medication</label>
+              <input id="drug" list="drugs" placeholder="e.g. metformin" value="metformin">
+              <datalist id="drugs"><option value="metformin"><option value="amlodipine"><option value="lisinopril"></datalist>
+            </div>
+            <div class="field">
+              <label for="lab">Lab code</label>
+              <input id="lab" list="labs" placeholder="LOINC code" value="4548-4">
+              <datalist id="labs"><option value="4548-4">HbA1c (%)</option><option value="2339-0">Glucose (mg/dL)</option></datalist>
+            </div>
+            <div class="field">
+              <label for="threshold">Lab value above</label>
+              <input id="threshold" type="number" step="any" value="5.7">
+            </div>
+          </div>
+          <div id="cohort-fields" class="fields">
+            <div class="field">
+              <label for="age">Minimum age at treatment</label>
+              <input id="age" type="number" min="0" max="130" value="18">
+            </div>
+            <div class="field">
+              <label for="days">Days after treatment</label>
+              <input id="days" type="number" min="1" max="36500" placeholder="Any later day">
+            </div>
+          </div>
+          <button id="run" type="submit">Count patients <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="result-panel" id="result-panel" aria-live="polite">
+          <h2>Matching patients</h2>
+          <div id="count" class="count">…</div>
+          <p id="result-note" class="result-note">Running the research question…</p>
+          <div class="privacy"><span aria-hidden="true">✓</span><p>Only aggregate counts of 10 or more are returned.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quality" aria-labelledby="quality-heading">
+      <div class="section-heading">
+        <h2 id="quality-heading">Data quality</h2>
+        <p>Row counts and rejection reasons from the last warehouse build.</p>
+      </div>
+      <div class="metrics" id="metrics" aria-live="polite"></div>
+      <div id="quality-table" class="panel table-box"></div>
+      <details class="panel normalization">
+        <summary>Normalization details</summary>
+        <dl id="normalization-details"></dl>
+      </details>
+    </section>
+
+    <section id="checks" aria-labelledby="checks-heading">
+      <div class="section-heading check-heading">
+        <div>
+          <h2 id="checks-heading">Validation demo</h2>
+          <p>Run the pipeline against a separate five-patient synthetic fixture.</p>
+        </div>
+        <button id="run-demo" type="button">Run validation checks</button>
+      </div>
+      <div id="demo-output" class="demo-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="wrap">Data source: MITRE Coherent Data Set (CC BY 4.0). Local research demo.</footer>
+</body>
+</html>
