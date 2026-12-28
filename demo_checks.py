@@ -31,8 +31,9 @@ FIXTURE = {
     ],
     "medications": [
         ("PATIENT", "START", "STOP", "CODE", "DESCRIPTION"),
+        ("practice-a", "2025-04-10T09:00:00Z", "2025-04-11", "860975", "Metformin 500 MG"),
         *((f"practice-{letter}", "2025-04-10T09:00:00Z", "", "860975", "Metformin 500 MG")
-          for letter in "abcde"),
+          for letter in "bcde"),
         ("practice-b", "2025-04-20", "", "860975", "Metformin 500 MG"),
     ],
     "observations": [
@@ -49,6 +50,25 @@ FIXTURE = {
 }
 
 
+def private_ids_linked(db):
+    original_ids = {row[0] for row in FIXTURE["patients"][1:]}
+    stored_ids = {row[0] for row in db.execute("SELECT patient_id FROM patients")}
+    if len(stored_ids) != len(original_ids) or not stored_ids.isdisjoint(original_ids):
+        return False
+
+    # Each lookup identifies a specific fixture record for A without using its stored ID.
+    patient_a_lookups = (
+        "SELECT patient_id FROM patients WHERE birth_date = '2007-04-10'",
+        "SELECT patient_id FROM conditions WHERE start_date = '2025-04-20'",
+        "SELECT patient_id FROM medications WHERE stop_date = '2025-04-11'",
+        "SELECT patient_id FROM observations WHERE lab_date = '2025-04-15'",
+    )
+    matches = [db.execute(statement).fetchall() for statement in patient_a_lookups]
+    patient = matches[0]
+    return (len(patient) == 1 and all(rows == patient for rows in matches)
+            and db.execute("PRAGMA foreign_key_check").fetchone() is None)
+
+
 def demo_checks():
     with tempfile.TemporaryDirectory() as directory, closing(sqlite3.connect(":memory:")) as db:
         folder = Path(directory)
@@ -59,7 +79,6 @@ def demo_checks():
         load_tables(db, folder, b"synthetic fixture only")
         audited = set(db.execute("SELECT source, reason FROM audit"))
         protected = public_count(db, {})
-        private_rows = db.execute("SELECT patient_id FROM patients").fetchall()
         return [
             check("Wrong HbA1c unit", "mg/dL for a percent lab", "unit_mismatch",
                   ("observations", "unit_mismatch") in audited),
@@ -73,8 +92,9 @@ def demo_checks():
                   ("conditions", "duplicate_row") in audited),
             check("Boundary rules", "Same day, exact threshold, first prescription, unique patient",
                   "Expected fixture result confirmed", count_patients(db, {"threshold": 5.7}) == 1),
-            check("Private IDs", "Patient key changed at ingestion", "Original key withheld",
-                  len(private_rows) == 5 and all(len(row[0]) == 32 for row in private_rows)),
+            check("Private IDs", "Find synthetic patient A in all four tables",
+                  "Original ID replaced and new ID matches across all four tables",
+                  private_ids_linked(db)),
         ]
 
 
